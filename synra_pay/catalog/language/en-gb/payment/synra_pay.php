@@ -1,7 +1,7 @@
 <?php
 // Text
 $_['text_title']              = 'Credit / Debit card';
-$_['text_description']        = 'Visa, Mastercard and American Express accepted. Secured by SynraPay.';
+$_['text_description']        = 'Pay securely online using your credit or debit card through SynraPay.';
 $_['text_test_mode']          = 'Test mode';
 $_['text_processing']         = 'Processing your payment…';
 $_['text_confirming']         = 'Confirming your payment…';

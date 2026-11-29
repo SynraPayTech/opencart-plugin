@@ -172,9 +172,18 @@ class SynraPay extends \Opencart\System\Engine\Controller
             return;
         }
 
+        // Apple Pay, when SynraPay offers it for this order (the account has it and
+        // this store's domain is verified): the entry hosted-session.js draws
+        // Apple's button from. Handed on as it came; null when not offered.
+        $apple_pay = null;
+        foreach ((array) ($data['alternative_methods'] ?? []) as $method) {
+            if (is_array($method) && ($method['method'] ?? '') === 'applepay') { $apple_pay = $method; break; }
+        }
+
         $this->json([
             'ok'              => true,
             'clientToken'     => $data['client_token'],
+            'applePay'        => $apple_pay,
             'sdkUrl'          => $client->sdkUrl(),
             'expiresAt'       => $data['expires_at'] ?? null,
             'sessionId'       => $data['session_id'] ?? null,
