@@ -38,8 +38,12 @@ class SynraPay extends \Opencart\System\Engine\Controller
         }
 
         $env  = \SynraPayDirectClient::normEnv((string) $this->config->get('payment_synra_pay_environment'));
+        $this->load->model(self::ROUTE);
         $data = [
             'test'        => $env !== 'live',
+            // The name follows what the customer can pay with (the model's title()).
+            'method_title' => $this->model_extension_synra_pay_payment_synra_pay->title(),
+            'text_or'      => $this->language->get('text_or'),
             'button_pay'  => sprintf($this->language->get('button_pay'), $amount_text),
             'config_json' => json_encode([
                 'sessionUrl' => $this->url->link(self::ROUTE . '.session', 'language=' . $this->config->get('config_language'), true),
@@ -47,6 +51,8 @@ class SynraPay extends \Opencart\System\Engine\Controller
                 // Where a shopper who cancels the bank check is sent: OpenCart's own failed-payment page.
                 'cancelUrl'  => $this->url->link('checkout/failure', 'language=' . $this->config->get('config_language'), true),
                 'sdkUrl'     => \SynraPayDirectClient::ENVS[$env]['sdk'],
+                'titleCards' => $this->language->get('text_title'),
+                'titleApple' => $this->language->get('text_title_apple'),
                 'i18n'       => [
                     'processing' => $this->language->get('text_processing'),
                     'confirming' => $this->language->get('text_confirming'),
@@ -178,6 +184,13 @@ class SynraPay extends \Opencart\System\Engine\Controller
         $apple_pay = null;
         foreach ((array) ($data['alternative_methods'] ?? []) as $method) {
             if (is_array($method) && ($method['method'] ?? '') === 'applepay') { $apple_pay = $method; break; }
+        }
+
+        // Remembered for the method's name, which the checkout lists before any session is open.
+        try {
+            $this->model_extension_synra_pay_payment_synra_pay->rememberApple($apple_pay !== null);
+        } catch (\Throwable $e) {
+            // The name is a nicety: never a reason for the session to fail.
         }
 
         $this->json([

@@ -12,7 +12,8 @@
     .synra-pay-hs .synra-pay-head small { color: #6b7280; }
     .synra-pay-hs .synra-pay-test { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
     .synra-pay-hs .synra-pay-mount { min-height: 150px; position: relative; }
-    .synra-pay-hs .synra-pay-apple:not(:empty) { margin-bottom: 14px; }
+    .synra-pay-hs .synra-pay-or { display: none; align-items: center; gap: 12px; margin: 14px 0; color: #6b7280; font-size: 13px; line-height: 1; }
+    .synra-pay-hs .synra-pay-or i { flex: 1 1 auto; height: 1px; background: #d1d5db; }
     .synra-pay-hs .synra-pay-sk { display: block; background: linear-gradient(90deg, #eef0f4 25%, #f7f8fa 37%, #eef0f4 63%); background-size: 400% 100%; animation: synra-sh 1.4s infinite; border-radius: 6px; margin-bottom: 10px; }
     .synra-pay-hs .synra-pay-sk-label { width: 36%; height: 12px; } .synra-pay-hs .synra-pay-sk-field { height: 44px; margin-bottom: 14px; }
     .synra-pay-hs .synra-pay-sk-row { display: flex; gap: 12px; } .synra-pay-hs .synra-pay-sk-half { flex: 1; height: 44px; }
@@ -23,11 +24,13 @@
     .synra-pay-hs .synra-pay-overlay.on { display: flex; }
   </style>
   <div class="synra-pay-head">
-    <div><strong>{{ text_title }}</strong><br><small>{{ text_description }}</small></div>
+    <div><strong id="synra-pay-title">{{ method_title }}</strong></div>
     <div>{% if test %}<span class="synra-pay-test">{{ text_test_mode }}</span>{% endif %}</div>
   </div>
   {# Apple's own button, drawn by hosted-session.js only where the shopper can use it. #}
   <div class="synra-pay-apple" id="synra-pay-apple"></div>
+  {# "or", between Apple's button and the card form: shown only while the button is. #}
+  <div class="synra-pay-or" id="synra-pay-or" aria-hidden="true"><i></i><span>{{ text_or }}</span><i></i></div>
   <div class="synra-pay-mount" id="synra-pay-mount">
     <div id="synra-pay-skeleton" aria-hidden="true">
       <span class="synra-pay-sk synra-pay-sk-label"></span><span class="synra-pay-sk synra-pay-sk-field"></span>
@@ -52,6 +55,27 @@
   var appleEl = $('synra-pay-apple');
   var skel = $('synra-pay-skeleton'), host = $('synra-pay-fields'), statusEl = $('synra-pay-status'), payBtn = $('synra-pay-button'), overlay = $('synra-pay-overlay');
   var state = { fields: null, session: null, complete: false, busy: false, resultWaiter: null, sdkPromise: null, dead: false };
+
+  /* Apple's button is drawn only where the shopper can use it (never on Android, never without
+     Apple Pay on the device): the "or" line and the method's name follow what is really drawn. */
+  var orEl = $('synra-pay-or'), titleEl = $('synra-pay-title'), appleTimer = null;
+  function appleShown(shown) {
+    if (appleTimer) { clearTimeout(appleTimer); appleTimer = null; }
+    var name = shown ? cfg.titleApple : cfg.titleCards;
+    if (titleEl && name) titleEl.textContent = name;
+  }
+  function appleSee() {
+    var has = !!(appleEl && appleEl.children.length);
+    if (orEl) orEl.style.display = has ? 'flex' : 'none';
+    if (has) appleShown(true);
+  }
+  if (appleEl && typeof w.MutationObserver === 'function') new w.MutationObserver(appleSee).observe(appleEl, { childList: true });
+  /* The session's answer: Apple Pay was offered (its button is due) or not. */
+  function appleExpected(offered) {
+    if (!offered) { appleShown(false); return; }
+    if (appleTimer) clearTimeout(appleTimer);
+    appleTimer = setTimeout(function () { appleTimer = null; if (!appleEl || !appleEl.children.length) appleShown(false); }, 10000);
+  }
 
   function setStatus(msg, kind) { if (state.dead) return; statusEl.textContent = msg || ''; statusEl.className = 'synra-pay-status' + (kind ? ' is-' + kind : ''); }
   function setError(msg) { skeleton(false); setStatus(msg, 'error'); }
@@ -120,6 +144,7 @@
         // Apple Pay, when SynraPay offered it for this order: its button goes above the card.
         if (r.applePay && appleEl) { options.applePay = r.applePay; options.applePayContainer = appleEl; }
         state.fields = HS.mount(options);
+        appleExpected(!!options.applePay);
       });
     }).catch(function (e) { setError(e.message); });
   }
