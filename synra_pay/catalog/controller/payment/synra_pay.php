@@ -247,7 +247,7 @@ class SynraPay extends \Opencart\System\Engine\Controller
             $this->json(['ok' => false, 'status' => 'failed', 'error' => $reason]);
             return;
         }
-        if ($frame_ok && \SynraPayDirectClient::evidence($data)) {
+        if (($frame_ok && \SynraPayDirectClient::evidence($data)) || \SynraPayDirectClient::approvedAwaiting($data)) {
             // Approved at the gateway, final settlement pending at SynraPay (PENDING, or CAPTURED still
             // awaiting Mastercard's notification): do not keep the customer waiting. The order is placed
             // with the awaiting-confirmation status; webhook() or recheck() finish it.

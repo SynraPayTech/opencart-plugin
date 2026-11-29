@@ -1,6 +1,6 @@
 <?php
 // Text
-$_['text_title']              = 'Credit / Debit card';
+$_['text_title']              = 'Apple Pay / Cards';
 $_['text_description']        = 'Pay securely online using your credit or debit card through SynraPay.';
 $_['text_test_mode']          = 'Test mode';
 $_['text_processing']         = 'Processing your payment…';
