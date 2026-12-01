@@ -160,12 +160,18 @@ class SynraPay extends \Opencart\System\Engine\Controller
             ]);
         }
 
-        list($ok, $data, $err) = $client->hostedSession($direct_order_id, $this->requestOrigin());
+        list($ok, $data, $err, $http) = $client->hostedSession($direct_order_id, $this->requestOrigin());
         if (!$ok || empty($data['client_token'])) {
-            // The order may be closed (paid, failed, expired): forget its fingerprint so the next call starts a new one.
-            $this->model_extension_synra_pay_payment_synra_pay->saveLink($order_id, ['fp' => '']);
+            // Forget the order only when the order itself is the reason (gone, paid,
+            // failed, expired: 404, 409, 410), so the next call starts a new one. Any
+            // other refusal (this page's address, a network fault) says nothing about
+            // the order: it is kept, and no second order is made for the same cart.
+            $order_closed = in_array((int) $http, [404, 409, 410], true);
+            if ($order_closed) {
+                $this->model_extension_synra_pay_payment_synra_pay->saveLink($order_id, ['fp' => '']);
+            }
             $this->log->write('SynraPay: hosted-session failed on ' . $direct_order_id . ': ' . ($ok ? 'no client_token' : $err));
-            $this->json(['ok' => false, 'error' => $ok ? 'No client token returned.' : $err, 'retry' => !$fresh], 502);
+            $this->json(['ok' => false, 'error' => $ok ? 'No client token returned.' : $err, 'retry' => $order_closed && !$fresh], 502);
             return;
         }
         // The client token names the environment that opened it. It must be
