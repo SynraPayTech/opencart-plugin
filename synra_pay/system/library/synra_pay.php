@@ -24,7 +24,7 @@ if (class_exists('SynraPayDirectClient', false)) {
 
 class SynraPayDirectClient
 {
-    const VERSION = '1.0.6';
+    const VERSION = '1.0.7';
 
     const ENVS = [
         // 'sdk' is SynraPay's public script for merchant pages (hosted-session.js). It loads the card
@@ -220,6 +220,18 @@ class SynraPayDirectClient
             return 'failed';
         }
         return 'pending';
+    }
+
+    /**
+     * Does SynraPay's own status say the gateway approved the payment, with only Mastercard's
+     * notification due? This is how an Apple Pay payment reads (no card frame reports its outcome):
+     * the customer is not kept waiting for the notification, exactly as after a card.
+     */
+    public static function approvedAwaiting(array $data): bool
+    {
+        $outcome = isset($data['provisional']['outcome']) ? strtoupper((string) $data['provisional']['outcome']) : '';
+        return isset($data['confirmation']) && $data['confirmation'] === 'awaiting_confirmation'
+            && in_array($outcome, ['SUCCESS', 'AUTHORIZED'], true);
     }
 
     /** Does the status read show a payment was actually attempted (frame_ok may only be honoured then)? */

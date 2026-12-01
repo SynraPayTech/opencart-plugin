@@ -7,7 +7,7 @@ server.
 
 | | |
 |---|---|
-| 📦 Extension | `synra_pay` v1.0.6 — folder [`synra_pay/`](./synra_pay), zip `synra_pay.ocmod.zip` |
+| 📦 Extension | `synra_pay` v1.0.7 — folder [`synra_pay/`](./synra_pay), zip `synra_pay.ocmod.zip` |
 | 🛒 OpenCart | 4.0.2.0 or greater (written against 4.0.2.x) |
 | 🐘 PHP | 8.2 or greater |
 | 🔐 Integration | SynraPay Direct API — hosted session, signature v2 |
@@ -161,6 +161,7 @@ dist/                                          ready-to-install zip
 
 ## 📝 Changelog
 
+- **1.0.7** (2026-12-01) Apple Pay, for an account that has it and a store domain verified with Apple (Live only: Sandbox has no Apple Pay). Apple's button appears above the card form with "or" between the two: at once in Safari, and in Chrome, Edge or Firefox on a computer as a code to scan with an iPhone. An Apple Pay payment the bank approved goes to the success page at once, as a card payment does. The method is named "Apple Pay / Cards" where the button is shown and "Credit / Debit card" everywhere else. The description under the method's name is no longer shown.
 - **1.0.6** (2026-11-19) The card form's script is loaded from SynraPay's one public address (`https://js.synrapay.com/hosted-session.js`, Sandbox: `https://sandbox.js.synrapay.com/hosted-session.js`). An order is marked paid only when SynraPay reports it CAPTURED; AUTHORIZED is not paid. A payment SynraPay still marks `awaiting_confirmation` is not final: the order waits for the webhook.
 - **1.0.5** (2026-11-18) A shopper who cancels the bank check is sent to OpenCart's failed-payment page; the cart is unchanged. A declined card stays on the checkout for another try.
 - **1.0.4** (2026-11-17) The plugin calls its own door on SynraPay (`/v1/direct/plugins/opencart`): the bank's 3-D Secure check opens over the checkout page. The line under the Pay button ("Your card details are entered in SynraPay's secure frame…") is gone.

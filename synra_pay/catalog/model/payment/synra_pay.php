@@ -34,14 +34,43 @@ class SynraPay extends \Opencart\System\Engine\Model
 
         $option_data['synra_pay'] = [
             'code' => 'synra_pay.synra_pay',
-            'name' => $this->language->get('text_title'),
+            'name' => $this->title(),
         ];
         return [
             'code'       => 'synra_pay',
-            'name'       => $this->language->get('text_title'),
+            'name'       => $this->title(),
             'option'     => $option_data,
             'sort_order' => $this->config->get('payment_synra_pay_sort_order'),
         ];
+    }
+
+    /* ── the method's name follows what the customer can pay with ─────────────── */
+
+    /**
+     * "Apple Pay / Cards" when SynraPay offered Apple Pay the last time a session
+     * was opened here (rememberApple) and this is not an Android device, where
+     * Apple Pay never runs; "Credit / Debit card" otherwise. The page then
+     * follows what is really drawn (the payment template).
+     */
+    public function title(): string
+    {
+        $this->load->language('extension/synra_pay/payment/synra_pay');
+        $ua      = (string) ($this->request->server['HTTP_USER_AGENT'] ?? '');
+        $offered = (string) $this->config->get('payment_synra_pay_apple_offered') === '1' && stripos($ua, 'android') === false;
+        return $this->language->get($offered ? 'text_title_apple' : 'text_title');
+    }
+
+    /** Keep SynraPay's last answer on Apple Pay with the extension's settings. Written only when it changes. */
+    public function rememberApple(bool $offered): void
+    {
+        $now = $offered ? '1' : '0';
+        if ((string) $this->config->get('payment_synra_pay_apple_offered') === $now) {
+            return;
+        }
+        $store_id = (int) $this->config->get('config_store_id');
+        $this->db->query("DELETE FROM `" . DB_PREFIX . "setting` WHERE `store_id` = '" . $store_id . "' AND `code` = 'payment_synra_pay' AND `key` = 'payment_synra_pay_apple_offered'");
+        $this->db->query("INSERT INTO `" . DB_PREFIX . "setting` SET `store_id` = '" . $store_id . "', `code` = 'payment_synra_pay', `key` = 'payment_synra_pay_apple_offered', `value` = '" . $now . "', `serialized` = '0'");
+        $this->config->set('payment_synra_pay_apple_offered', $now);
     }
 
     /* ── the link between an OpenCart order and its SynraPay Direct order ─────── */
